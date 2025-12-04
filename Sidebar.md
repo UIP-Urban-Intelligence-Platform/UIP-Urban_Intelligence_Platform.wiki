@@ -1,17 +1,88 @@
-<!-- UIP - Urban Intelligence Platform Wiki Footer -->
+<!-- UIP - Urban Intelligence Platform Wiki Sidebar -->
+
+**📚 UIP - Urban Intelligence Platform Wiki**
 
 ---
 
-<div align="center">
+### 🏠 Getting Started
+* [[Home]]
+* [[Quick-Start]]
+* [[Installation]]
 
-**UIP - Urban Intelligence Platform** - Multi-Agent Linked Open Data Pipeline for Smart Traffic Management
+---
 
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/blob/main/LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+### 📐 Architecture
+* [[System Architecture|System-Architecture]]
+* [[Technology Stack|Technology-Stack]]
+* [[Data Flow|Data-Flow]]
+* [[Docker Services|Docker-Services]]
 
-📖 [Documentation](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/wiki) | 
-🐛 [Report Bug](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/issues) | 
-💡 [Request Feature](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/issues)
+---
 
-</div>
+### 🤖 Agents
+* [[Multi-Agent System|Multi-Agent-System]]
+* [[Workflow Orchestration|Workflow-Orchestration]]
+
+---
+
+### 🔗 Semantic Web
+* [[Semantic Web Guide|Semantic-Web-Guide]]
+* [[Glossary]]
+
+---
+
+### 💾 Databases
+* [[Database Guide|Database-Guide]]
+
+---
+
+### 🌐 Web Application
+* [[Frontend Guide|Frontend-Guide]]
+* [[Backend Guide|Backend-Guide]]
+* [[API Reference|API-Reference]]
+
+---
+
+### ⚙️ DevOps
+* [[CI/CD Pipeline|CI-CD-Pipeline]]
+* [[Deployment Guide|Deployment-Guide]]
+* [[Docker Services|Docker-Services]]
+* [[Monitoring Guide|Monitoring-Guide]]
+
+---
+
+### 🔧 Configuration
+* [[Configuration]]
+
+---
+
+### 🧪 Development
+* [[Testing Guide|Testing-Guide]]
+* [[Contributing]]
+
+---
+
+### ❓ Help
+* [[FAQ]]
+* [[Troubleshooting]]
+
+---
+
+### 📜 Legal
+* [[License]]
+
+---
+
+### 🔗 External Links
+* [GitHub Repository](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform)
+* [Issue Tracker](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/issues)
+* [Discussions](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/discussions)
+* [Releases](https://github.com/NguyenNhatquang522004/UIP-Urban_Intelligence_Platform/releases)
+
+---
+
+**📊 Quick Links**
+
+* [NGSI-LD Specification](https://www.etsi.org/deliver/etsi_gs/CIM/001_099/009/01.06.01_60/gs_cim009v010601p.pdf)
+* [SOSA/SSN Ontology](https://www.w3.org/TR/vocab-ssn/)
+* [Smart Data Models](https://smartdatamodels.org/)
