@@ -1,194 +1,204 @@
 <!--
-SPDX-License-Identifier: MIT
-Copyright (c) 2024-2025 UIP Team
-
+============================================================================
 UIP - Urban Intelligence Platform
-Monitoring Guide
+Copyright (c) 2025 UIP Team. All rights reserved.
+https://github.com/UIP-Urban-Intelligence-Platform/UIP-Urban_Intelligence_Platform
 
-Module: wiki/Monitoring.md
-Author: UIP Team
+SPDX-License-Identifier: MIT
+============================================================================
+File: wiki/Monitoring-Guide.md
+Module: Monitoring Guide Documentation
+Author: Nguyen Nhat Quang (Lead), Nguyen Viet Hoang, Nguyen Dinh Anh Tuan
+Created: 2025-11-20
 Version: 2.0.0
+License: MIT
+
+Description:
+  System monitoring and observability documentation.
+============================================================================
 -->
+# 📡 Monitoring Guide
 
-# 📊 Monitoring
-
-Complete guide to monitoring and observability in UIP - Urban Intelligence Platform.
-
----
-
-## 📋 Overview
-
-UIP - Urban Intelligence Platform implements comprehensive monitoring using:
-
-- 📈 **Prometheus** - Metrics collection
-- 📊 **Grafana** - Visualization dashboards
-- 📝 **Logging** - Structured logging
-- 🔔 **Alerting** - Real-time notifications
-- 🔍 **Health Checks** - Service availability
+System monitoring and observability documentation.
 
 ---
 
-## 🏗️ Architecture
+## 📊 Monitoring Stack
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       MONITORING ARCHITECTURE                                │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                         UIP SERVICES                                 │   │
-│  │                                                                      │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────────┐ │   │
-│  │  │ API      │  │ Agents   │  │ Stellio  │  │ Support Services     │ │   │
-│  │  │ Gateway  │  │ (Python) │  │ Broker   │  │ (Redis, Neo4j, etc.) │ │   │
-│  │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └──────────┬───────────┘ │   │
-│  │       │             │             │                   │              │   │
-│  │       └─────────────┴──────┬──────┴───────────────────┘              │   │
-│  │                            │                                         │   │
-│  │                      /metrics                                        │   │
-│  └────────────────────────────┼─────────────────────────────────────────┘   │
-│                               │                                             │
-│                               ▼                                             │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                       PROMETHEUS                                     │   │
-│  │                                                                      │   │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐   │   │
-│  │  │ Scrape       │  │ Storage      │  │ Alert Manager            │   │   │
-│  │  │ Targets      │  │ (TSDB)       │  │ (Notifications)          │   │   │
-│  │  └──────────────┘  └──────────────┘  └──────────────────────────┘   │   │
-│  └───────────────────────────┬──────────────────────────────────────────┘   │
-│                              │                                              │
-│                              ▼                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                        GRAFANA                                       │   │
-│  │                                                                      │   │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐   │   │
-│  │  │ Dashboards   │  │ Alerts       │  │ Data Sources             │   │   │
-│  │  └──────────────┘  └──────────────┘  └──────────────────────────┘   │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+| Component | Purpose | Port |
+|-----------|---------|------|
+| Prometheus | Metrics collection | 9090 |
+| Grafana | Visualization | 3000 |
+| Loki | Log aggregation | 3100 |
+| Jaeger | Distributed tracing | 16686 |
+| AlertManager | Alert routing | 9093 |
 
 ---
 
-## 📈 Metrics
+## 📈 Prometheus Setup
 
-### Key Metrics
-
-| Metric | Type | Description |
-|--------|------|-------------|
-| `uip_requests_total` | Counter | Total HTTP requests |
-| `uip_request_duration_seconds` | Histogram | Request latency |
-| `uip_observations_processed` | Counter | Traffic observations processed |
-| `uip_alerts_sent` | Counter | Alerts dispatched |
-| `uip_active_cameras` | Gauge | Active camera count |
-| `uip_congestion_level` | Gauge | Current congestion level |
-| `uip_agent_status` | Gauge | Agent health status |
-
-### Prometheus Configuration
+### Configuration
 
 ```yaml
-# prometheus.yml
+# docker/prometheus/prometheus.yml
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
 scrape_configs:
-  - job_name: 'uip-api'
+  - job_name: 'api'
     static_configs:
-      - targets: ['api-gateway:8000']
+      - targets: ['api:5000']
     metrics_path: /metrics
 
-  - job_name: 'uip-agents'
+  - job_name: 'agents'
     static_configs:
-      - targets: 
-        - 'cv-agent:5001'
-        - 'congestion-agent:5002'
-        - 'alert-agent:5003'
+      - targets: ['orchestrator:9100']
 
-  - job_name: 'stellio'
+  - job_name: 'neo4j'
     static_configs:
-      - targets: ['stellio:8080']
-    metrics_path: /actuator/prometheus
+      - targets: ['neo4j:2004']
+    metrics_path: /metrics
 
   - job_name: 'redis'
     static_configs:
       - targets: ['redis-exporter:9121']
 
-  - job_name: 'neo4j'
+  - job_name: 'postgres'
     static_configs:
-      - targets: ['neo4j:2004']
+      - targets: ['postgres-exporter:9187']
+```
 
-alerting:
-  alertmanagers:
-    - static_configs:
-        - targets: ['alertmanager:9093']
+### Custom Metrics
 
-rule_files:
-  - /etc/prometheus/rules/*.yml
+```python
+# src/monitoring/metrics.py
+from prometheus_client import Counter, Histogram, Gauge
+
+# Request metrics
+REQUEST_COUNT = Counter(
+    'api_requests_total',
+    'Total API requests',
+    ['method', 'endpoint', 'status']
+)
+
+REQUEST_LATENCY = Histogram(
+    'api_request_latency_seconds',
+    'Request latency',
+    ['method', 'endpoint'],
+    buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 5.0]
+)
+
+# Agent metrics
+AGENT_PROCESSING_TIME = Histogram(
+    'agent_processing_seconds',
+    'Agent processing time',
+    ['agent_name']
+)
+
+ACTIVE_AGENTS = Gauge(
+    'active_agents',
+    'Number of active agents',
+    ['agent_type']
+)
+
+# Traffic metrics
+VEHICLES_DETECTED = Counter(
+    'vehicles_detected_total',
+    'Total vehicles detected',
+    ['camera_id', 'vehicle_type']
+)
+
+CONGESTION_LEVEL = Gauge(
+    'congestion_level',
+    'Current congestion level',
+    ['road_id']
+)
+```
+
+### Instrumenting Code
+
+```python
+# Usage in API
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+
+@app.route('/metrics')
+def metrics():
+    return generate_latest(), 200, {'Content-Type': CONTENT_TYPE_LATEST}
+
+@app.before_request
+def before_request():
+    request.start_time = time.time()
+
+@app.after_request
+def after_request(response):
+    latency = time.time() - request.start_time
+    REQUEST_COUNT.labels(
+        method=request.method,
+        endpoint=request.path,
+        status=response.status_code
+    ).inc()
+    REQUEST_LATENCY.labels(
+        method=request.method,
+        endpoint=request.path
+    ).observe(latency)
+    return response
 ```
 
 ---
 
 ## 📊 Grafana Dashboards
 
-### Main Dashboard Configuration
+### Traffic Overview Dashboard
 
 ```json
+// config/grafana_dashboard.json
 {
   "dashboard": {
-    "title": "UIP Traffic Monitoring",
-    "uid": "uip-main",
+    "title": "Traffic Monitoring",
     "panels": [
       {
         "title": "Active Cameras",
         "type": "stat",
         "targets": [
           {
-            "expr": "uip_active_cameras",
-            "refId": "A"
+            "expr": "count(up{job=\"cameras\"} == 1)"
           }
         ]
       },
       {
-        "title": "Observations per Second",
+        "title": "Vehicles per Minute",
         "type": "graph",
         "targets": [
           {
-            "expr": "rate(uip_observations_processed[5m])",
-            "legendFormat": "obs/s"
+            "expr": "rate(vehicles_detected_total[1m])"
           }
         ]
       },
       {
-        "title": "Average Congestion Level",
-        "type": "gauge",
+        "title": "Congestion Levels",
+        "type": "heatmap",
         "targets": [
           {
-            "expr": "avg(uip_congestion_level)",
-            "refId": "A"
+            "expr": "congestion_level"
           }
-        ],
-        "options": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {"color": "green", "value": null},
-              {"color": "yellow", "value": 0.5},
-              {"color": "orange", "value": 0.7},
-              {"color": "red", "value": 0.85}
-            ]
-          }
-        }
+        ]
       },
       {
-        "title": "Request Latency (p95)",
+        "title": "API Latency",
         "type": "graph",
         "targets": [
           {
-            "expr": "histogram_quantile(0.95, rate(uip_request_duration_seconds_bucket[5m]))",
-            "legendFormat": "p95"
+            "expr": "histogram_quantile(0.95, rate(api_request_latency_seconds_bucket[5m]))"
           }
         ]
       }
@@ -197,16 +207,15 @@ rule_files:
 }
 ```
 
-### Dashboard Panels
+### Key Panels
 
-| Panel | Type | Query |
-|-------|------|-------|
-| Active Cameras | Stat | `uip_active_cameras` |
-| Request Rate | Graph | `rate(uip_requests_total[5m])` |
-| Error Rate | Graph | `rate(uip_requests_total{status=~"5.."}[5m])` |
-| Latency p95 | Graph | `histogram_quantile(0.95, ...)` |
-| Congestion Map | Geomap | Custom plugin |
-| Alert History | Table | `uip_alerts_sent` |
+| Panel | Query | Purpose |
+|-------|-------|---------|
+| Request Rate | `rate(api_requests_total[5m])` | API throughput |
+| Error Rate | `rate(api_requests_total{status=~"5.."}[5m])` | Error tracking |
+| P95 Latency | `histogram_quantile(0.95, rate(api_request_latency_seconds_bucket[5m]))` | Performance |
+| Active Cameras | `count(camera_status == 1)` | Availability |
+| Vehicle Count | `sum(rate(vehicles_detected_total[1m]))` | Traffic volume |
 
 ---
 
@@ -215,66 +224,61 @@ rule_files:
 ### Alert Rules
 
 ```yaml
-# prometheus/rules/uip_alerts.yml
+# docker/prometheus/rules/alerts.yml
 groups:
-  - name: uip_alerts
+  - name: traffic-alerts
     rules:
-      # High error rate
-      - alert: HighErrorRate
-        expr: rate(uip_requests_total{status=~"5.."}[5m]) / rate(uip_requests_total[5m]) > 0.05
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "High error rate detected"
-          description: "Error rate is {{ $value | humanizePercentage }}"
-
-      # Service down
-      - alert: ServiceDown
-        expr: up == 0
-        for: 1m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Service {{ $labels.job }} is down"
-
-      # High latency
-      - alert: HighLatency
-        expr: histogram_quantile(0.95, rate(uip_request_duration_seconds_bucket[5m])) > 2
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "High latency detected"
-          description: "p95 latency is {{ $value | humanizeDuration }}"
-
-      # High congestion
       - alert: HighCongestion
-        expr: avg(uip_congestion_level) > 0.8
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "High city-wide congestion"
-          description: "Average congestion level: {{ $value | humanizePercentage }}"
-
-      # Camera offline
-      - alert: CameraOffline
-        expr: uip_camera_status == 0
+        expr: congestion_level > 80
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Camera {{ $labels.camera_id }} is offline"
+          summary: "High congestion detected on {{ $labels.road_id }}"
+          description: "Congestion level is {{ $value }}%"
+
+      - alert: CameraDown
+        expr: up{job="cameras"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Camera {{ $labels.camera_id }} is down"
+
+      - alert: HighErrorRate
+        expr: rate(api_requests_total{status=~"5.."}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High API error rate"
+          description: "Error rate is {{ $value }} per second"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(api_request_latency_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API latency detected"
+          description: "P95 latency is {{ $value }} seconds"
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
 ```
 
-### Alert Manager Configuration
+### AlertManager Configuration
 
 ```yaml
-# alertmanager.yml
+# docker/alertmanager/alertmanager.yml
 global:
   smtp_smarthost: 'smtp.example.com:587'
-  smtp_from: 'alerts@uip.example.com'
+  smtp_from: 'alerts@example.com'
 
 route:
   group_by: ['alertname', 'severity']
@@ -285,26 +289,27 @@ route:
   routes:
     - match:
         severity: critical
-      receiver: 'critical-team'
+      receiver: 'critical'
     - match:
         severity: warning
-      receiver: 'ops-team'
+      receiver: 'warning'
 
 receivers:
   - name: 'default'
     email_configs:
       - to: 'team@example.com'
-  
-  - name: 'critical-team'
+
+  - name: 'critical'
     email_configs:
-      - to: 'critical@example.com'
+      - to: 'oncall@example.com'
     slack_configs:
-      - api_url: 'https://hooks.slack.com/services/...'
+      - api_url: '${SLACK_WEBHOOK}'
         channel: '#alerts-critical'
-  
-  - name: 'ops-team'
-    email_configs:
-      - to: 'ops@example.com'
+
+  - name: 'warning'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK}'
+        channel: '#alerts-warning'
 ```
 
 ---
@@ -314,318 +319,257 @@ receivers:
 ### Structured Logging
 
 ```python
-# src/utils/logging_config.py
+# src/utils/logger.py
+import structlog
 
-import logging
-import json
-from datetime import datetime
+structlog.configure(
+    processors=[
+        structlog.stdlib.filter_by_level,
+        structlog.stdlib.add_logger_name,
+        structlog.stdlib.add_log_level,
+        structlog.stdlib.PositionalArgumentsFormatter(),
+        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.StackInfoRenderer(),
+        structlog.processors.format_exc_info,
+        structlog.processors.UnicodeDecoder(),
+        structlog.processors.JSONRenderer()
+    ],
+    context_class=dict,
+    logger_factory=structlog.stdlib.LoggerFactory(),
+    wrapper_class=structlog.stdlib.BoundLogger,
+    cache_logger_on_first_use=True,
+)
 
-class JSONFormatter(logging.Formatter):
-    """JSON log formatter."""
-    
-    def format(self, record):
-        log_data = {
-            "timestamp": datetime.utcnow().isoformat(),
-            "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
-            "module": record.module,
-            "function": record.funcName,
-            "line": record.lineno
-        }
-        
-        if record.exc_info:
-            log_data["exception"] = self.formatException(record.exc_info)
-        
-        if hasattr(record, "extra"):
-            log_data.update(record.extra)
-        
-        return json.dumps(log_data)
+logger = structlog.get_logger()
 
-def setup_logging(level: str = "INFO"):
-    """Configure structured logging."""
-    handler = logging.StreamHandler()
-    handler.setFormatter(JSONFormatter())
-    
-    root_logger = logging.getLogger()
-    root_logger.setLevel(level)
-    root_logger.addHandler(handler)
+# Usage
+logger.info("camera_processed",
+    camera_id="cam-123",
+    vehicles_detected=45,
+    processing_time_ms=150
+)
 ```
 
-### Log Output Example
+### Log Output
 
 ```json
 {
-  "timestamp": "2024-01-15T10:30:00.123456Z",
-  "level": "INFO",
-  "logger": "uip.agents.cv_agent",
-  "message": "Processed observation",
-  "module": "cv_agent",
-  "function": "process_frame",
-  "line": 142,
-  "camera_id": "TTH-406",
-  "vehicle_count": 45,
+  "timestamp": "2025-11-29T10:30:00.123Z",
+  "level": "info",
+  "logger": "traffic_analyzer",
+  "event": "camera_processed",
+  "camera_id": "cam-123",
+  "vehicles_detected": 45,
   "processing_time_ms": 150
 }
 ```
 
----
-
-## 🔍 Health Checks
-
-### Health Check Configuration
+### Loki Integration
 
 ```yaml
-# config/health_check_config.yaml
-version: "2.0.0"
+# docker-compose.monitoring.yml
+services:
+  loki:
+    image: grafana/loki:2.9.0
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/loki-config.yml
+    command: -config.file=/etc/loki/loki-config.yml
 
-health_checks:
-  # API Gateway
-  api_gateway:
-    endpoint: http://localhost:8000/health
-    interval: 30s
-    timeout: 5s
-    
-  # Stellio Context Broker
-  stellio:
-    endpoint: http://localhost:8080/actuator/health
-    interval: 30s
-    timeout: 10s
-    
-  # Redis
-  redis:
-    type: tcp
-    host: localhost
-    port: 6379
-    interval: 15s
-    
-  # Neo4j
-  neo4j:
-    endpoint: http://localhost:7474/db/data/
-    interval: 30s
-    timeout: 10s
+  promtail:
+    image: grafana/promtail:2.9.0
+    volumes:
+      - /var/log:/var/log
+      - ./logs:/app/logs
+      - ./docker/promtail/promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
 ```
 
-### Health Check Implementation
+---
+
+## 🔍 Tracing
+
+### Jaeger Setup
+
+```yaml
+# docker-compose.monitoring.yml
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.52
+    ports:
+      - "16686:16686"  # UI
+      - "6831:6831/udp"  # Compact thrift
+      - "14268:14268"  # HTTP collector
+    environment:
+      COLLECTOR_ZIPKIN_HOST_PORT: 9411
+```
+
+### OpenTelemetry Integration
 
 ```python
-# src/utils/health_check.py
+# src/tracing/setup.py
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.exporter.jaeger.thrift import JaegerExporter
+from opentelemetry.instrumentation.flask import FlaskInstrumentor
+from opentelemetry.instrumentation.requests import RequestsInstrumentor
 
-from typing import Dict, Any
-import aiohttp
-import asyncio
+# Setup tracer
+trace.set_tracer_provider(TracerProvider())
+tracer = trace.get_tracer(__name__)
 
-class HealthChecker:
-    """Service health checker."""
+# Configure Jaeger exporter
+jaeger_exporter = JaegerExporter(
+    agent_host_name="localhost",
+    agent_port=6831,
+)
+
+trace.get_tracer_provider().add_span_processor(
+    BatchSpanProcessor(jaeger_exporter)
+)
+
+# Auto-instrument Flask
+FlaskInstrumentor().instrument_app(app)
+RequestsInstrumentor().instrument()
+
+# Manual tracing
+@tracer.start_as_current_span("process_camera_frame")
+def process_frame(camera_id: str, frame: bytes):
+    span = trace.get_current_span()
+    span.set_attribute("camera_id", camera_id)
+    span.set_attribute("frame_size", len(frame))
     
-    def __init__(self):
-        self.checks = {}
+    # Processing logic
+    result = analyze_frame(frame)
     
-    def register_check(self, name: str, check_func):
-        """Register health check."""
-        self.checks[name] = check_func
-    
-    async def check_all(self) -> Dict[str, Any]:
-        """Run all health checks."""
-        results = {}
-        for name, check in self.checks.items():
-            try:
-                is_healthy = await check()
-                results[name] = {
-                    "status": "healthy" if is_healthy else "unhealthy",
-                    "timestamp": datetime.utcnow().isoformat()
-                }
-            except Exception as e:
-                results[name] = {
-                    "status": "error",
-                    "error": str(e),
-                    "timestamp": datetime.utcnow().isoformat()
-                }
-        
-        overall = all(r["status"] == "healthy" for r in results.values())
-        return {
-            "status": "healthy" if overall else "unhealthy",
-            "checks": results
-        }
-
-# Example checks
-async def check_redis():
-    """Check Redis connection."""
-    import redis.asyncio as redis
-    r = redis.Redis()
-    return await r.ping()
-
-async def check_stellio():
-    """Check Stellio health."""
-    async with aiohttp.ClientSession() as session:
-        async with session.get("http://localhost:8080/actuator/health") as resp:
-            return resp.status == 200
+    span.set_attribute("vehicles_detected", result.vehicle_count)
+    return result
 ```
+
+---
+
+## 📊 Health Checks
 
 ### Health Endpoint
 
 ```python
 # src/api/health.py
+from flask import Blueprint, jsonify
+import redis
+import asyncpg
+import asyncio
+from neo4j import GraphDatabase
 
-from fastapi import APIRouter
-from health_check import HealthChecker
+health_bp = Blueprint('health', __name__)
 
-router = APIRouter()
+@health_bp.route('/health')
+def health_check():
+    checks = {
+        'api': True,
+        'postgres': check_postgres(),
+        'redis': check_redis(),
+        'neo4j': check_neo4j()
+    }
+    
+    all_healthy = all(checks.values())
+    
+    return jsonify({
+        'status': 'healthy' if all_healthy else 'unhealthy',
+        'checks': checks,
+        'timestamp': datetime.utcnow().isoformat()
+    }), 200 if all_healthy else 503
 
-@router.get("/health")
-async def health():
-    """Health check endpoint."""
-    checker = HealthChecker()
-    return await checker.check_all()
+def check_postgres():
+    async def _check():
+        try:
+            conn = await asyncpg.connect(os.environ['DATABASE_URL'])
+            await conn.close()
+            return True
+        except:
+            return False
+    try:
+        return asyncio.run(_check())
+    except:
+        return False
 
-@router.get("/health/live")
-async def liveness():
-    """Kubernetes liveness probe."""
-    return {"status": "alive"}
+def check_redis():
+    try:
+        r = redis.from_url(os.environ['REDIS_URL'])
+        return r.ping()
+    except:
+        return False
 
-@router.get("/health/ready")
-async def readiness():
-    """Kubernetes readiness probe."""
-    checker = HealthChecker()
-    result = await checker.check_all()
-    if result["status"] == "healthy":
-        return {"status": "ready"}
-    else:
-        raise HTTPException(status_code=503, detail="Not ready")
+def check_neo4j():
+    try:
+        driver = GraphDatabase.driver(
+            os.environ['NEO4J_URI'],
+            auth=(os.environ['NEO4J_USER'], os.environ['NEO4J_PASSWORD'])
+        )
+        driver.verify_connectivity()
+        driver.close()
+        return True
+    except:
+        return False
 ```
 
----
-
-## 🐳 Docker Compose
+### Kubernetes Probes
 
 ```yaml
-# docker-compose.monitoring.yml
-version: '3.8'
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 5000
+  initialDelaySeconds: 30
+  periodSeconds: 10
 
-services:
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: uip-prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml
-      - ./config/prometheus/rules:/etc/prometheus/rules
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.enable-lifecycle'
-
-  grafana:
-    image: grafana/grafana:latest
-    container_name: uip-grafana
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./config/grafana/provisioning:/etc/grafana/provisioning
-      - ./config/grafana_dashboard.json:/var/lib/grafana/dashboards/uip.json
-      - grafana_data:/var/lib/grafana
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
-
-  alertmanager:
-    image: prom/alertmanager:latest
-    container_name: uip-alertmanager
-    ports:
-      - "9093:9093"
-    volumes:
-      - ./config/alertmanager.yml:/etc/alertmanager/alertmanager.yml
-
-  redis-exporter:
-    image: oliver006/redis_exporter:latest
-    container_name: uip-redis-exporter
-    ports:
-      - "9121:9121"
-    environment:
-      - REDIS_ADDR=redis:6379
-
-volumes:
-  prometheus_data:
-  grafana_data:
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 5000
+  initialDelaySeconds: 5
+  periodSeconds: 5
 ```
 
 ---
 
-## 📊 Performance Metrics Python
+## 📉 Performance Monitoring
 
-```python
-# src/utils/metrics.py
+### Key Metrics
 
-from prometheus_client import Counter, Histogram, Gauge, start_http_server
+| Metric | Description | Target |
+|--------|-------------|--------|
+| Request Rate | Requests per second | > 1000 |
+| Error Rate | Errors per second | < 0.1% |
+| P50 Latency | Median response time | < 50ms |
+| P95 Latency | 95th percentile | < 200ms |
+| P99 Latency | 99th percentile | < 500ms |
+| CPU Usage | Container CPU | < 80% |
+| Memory Usage | Container memory | < 80% |
 
-# Counters
-requests_total = Counter(
-    'uip_requests_total',
-    'Total HTTP requests',
-    ['method', 'endpoint', 'status']
-)
+### SLI/SLO Dashboard
 
-observations_processed = Counter(
-    'uip_observations_processed',
-    'Total observations processed',
-    ['camera_id']
-)
+```yaml
+# SLO Configuration
+slos:
+  - name: API Availability
+    target: 99.9%
+    indicator: sum(rate(http_requests_total{status!~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
 
-alerts_sent = Counter(
-    'uip_alerts_sent',
-    'Total alerts sent',
-    ['severity']
-)
+  - name: API Latency
+    target: 95% < 200ms
+    indicator: histogram_quantile(0.95, rate(api_request_latency_seconds_bucket[5m])) < 0.2
 
-# Histograms
-request_duration = Histogram(
-    'uip_request_duration_seconds',
-    'Request latency in seconds',
-    ['endpoint'],
-    buckets=[0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
-)
-
-processing_time = Histogram(
-    'uip_processing_time_seconds',
-    'Processing time in seconds',
-    ['agent'],
-    buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0]
-)
-
-# Gauges
-active_cameras = Gauge(
-    'uip_active_cameras',
-    'Number of active cameras'
-)
-
-congestion_level = Gauge(
-    'uip_congestion_level',
-    'Current congestion level',
-    ['camera_id']
-)
-
-def start_metrics_server(port: int = 8001):
-    """Start Prometheus metrics server."""
-    start_http_server(port)
+  - name: Camera Uptime
+    target: 99%
+    indicator: avg(up{job="cameras"})
 ```
 
 ---
 
 ## 🔗 Related Pages
 
-- [[Architecture]] - System architecture
-- [[Docker-Setup]] - Docker configuration
-- [[Logging-Guide]] - Logging details
-- [[Performance-Tuning]] - Performance optimization
-- [[Troubleshooting]] - Debug guide
-
----
-
-## 📚 References
-
-- [Prometheus Documentation](https://prometheus.io/docs/)
-- [Grafana Documentation](https://grafana.com/docs/)
-- [OpenTelemetry](https://opentelemetry.io/)
-- [Prometheus Python Client](https://github.com/prometheus/client_python)
+- [[Docker-Services]] - Infrastructure
+- [[Configuration]] - Config files
+- [[Troubleshooting]] - Common issues
