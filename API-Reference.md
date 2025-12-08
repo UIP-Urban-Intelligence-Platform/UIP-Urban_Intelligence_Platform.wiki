@@ -6,771 +6,727 @@ https://github.com/UIP-Urban-Intelligence-Platform/UIP-Urban_Intelligence_Platfo
 
 SPDX-License-Identifier: MIT
 ============================================================================
-File: wiki/API-Reference.md
-Module: API Reference Documentation
+File: wiki/Backend-Guide.md
+Module: Backend Development Guide
 Author: Nguyen Nhat Quang (Lead), Nguyen Viet Hoang, Nguyen Dinh Anh Tuan
 Created: 2025-11-20
 Version: 2.0.0
 License: MIT
 
 Description:
-  Complete API documentation for UIP platform services.
+  Comprehensive guide for backend development with Node.js/Express.
 ============================================================================
 -->
-# 🔌 API Reference
+# 🔧 Backend Guide
 
-Complete API documentation for UIP - Urban Intelligence Platform services.
+Express + TypeScript + Socket.IO backend documentation.
 
 ---
 
 ## 📊 Overview
 
-UIP - Urban Intelligence Platform exposes multiple API services:
+The backend is a RESTful API server with real-time capabilities:
 
-| Service | Port | Base URL | Description |
-|---------|------|----------|-------------|
-| **Express Backend** | 5000 | `/api/v1` | Main REST API |
-| **Agent APIs** | Various | Agent-specific | Individual agent endpoints |
-| **Stellio Context Broker** | 8080 | `/ngsi-ld/v1` | NGSI-LD API |
-| **Apache Fuseki** | 3030 | `/traffic` | SPARQL endpoint |
-| **Neo4j** | 7474 | `/db/neo4j/tx` | Graph API |
-
----
-
-## 🌐 Express Backend API
-
-### Base URL
-
-```
-http://localhost:5000/api
-```
-
-### API Routes Overview
-
-| Route | Description |
-|-------|-------------|
-| `/api/cameras` | Traffic camera data |
-| `/api/weather` | Weather information |
-| `/api/air-quality` | Air quality data |
-| `/api/accidents` | Accident reports |
-| `/api/patterns` | Traffic patterns |
-| `/api/analytics` | Analytics dashboard |
-| `/api/historical` | Historical data |
-| `/api/correlations` | Data correlations |
-| `/api/routing` | Route planning |
-| `/api/geocoding` | Geocoding service |
-| `/api/agents` | Agent management |
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Node.js | 20.x | Runtime |
+| Express | 4.x | Web Framework |
+| TypeScript | 5.x | Type Safety |
+| Socket.IO | 4.x | Real-time |
+| Prisma | 5.x | ORM |
+| Redis | 7.x | Cache |
+| Jest | 29.x | Testing |
+| Winston | 3.x | Logging |
+| Zod | 3.x | Validation |
 
 ---
 
-### 📸 Camera API
+## 📁 Project Structure
 
-#### Get All Cameras
-
-```http
-GET /api/cameras
 ```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `status` | string | Filter by status: `active`, `inactive` |
-| `type` | string | Filter by camera type |
-| `bounds` | string | Geographic bounds (lat1,lng1,lat2,lng2) |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "id": "camera-001",
-      "name": "Camera Intersection 1",
-      "location": {
-        "type": "Point",
-        "coordinates": [105.8342, 21.0278]
-      },
-      "status": "active",
-      "type": "traffic",
-      "streamUrl": "rtsp://...",
-      "lastUpdate": "2025-11-29T10:30:00Z"
-    }
-  ],
-  "total": 50
-}
-```
-
-#### Get Camera by ID
-
-```http
-GET /api/cameras/:id
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "id": "camera-001",
-    "name": "Camera Intersection 1",
-    "location": {...},
-    "status": "active",
-    "metrics": {
-      "vehicleCount": 1234,
-      "avgSpeed": 45.5,
-      "congestionLevel": 0.3
-    }
-  }
-}
+apps/traffic-web-app/backend/
+├── src/
+│   ├── controllers/          # Route handlers
+│   │   ├── cameraController.ts
+│   │   ├── weatherController.ts
+│   │   └── trafficController.ts
+│   ├── services/             # Business logic
+│   │   ├── cameraService.ts
+│   │   ├── weatherService.ts
+│   │   └── dataIntegrationService.ts
+│   ├── middleware/           # Express middleware
+│   │   ├── auth.ts
+│   │   ├── errorHandler.ts
+│   │   ├── rateLimiter.ts
+│   │   └── validator.ts
+│   ├── routes/               # API routes
+│   │   ├── index.ts
+│   │   ├── cameras.ts
+│   │   └── weather.ts
+│   ├── socket/               # WebSocket handlers
+│   │   └── index.ts
+│   ├── models/               # Data models
+│   ├── types/                # TypeScript types
+│   ├── utils/                # Utilities
+│   ├── config/               # Configuration
+│   ├── validators/           # Zod schemas
+│   └── app.ts                # Express app
+├── prisma/
+│   └── schema.prisma
+├── tests/
+├── package.json
+└── tsconfig.json
 ```
 
 ---
 
-### 🌤️ Weather API
+## 🚀 Getting Started
 
-#### Get Current Weather
-
-```http
-GET /api/weather
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `lat` | number | Latitude |
-| `lng` | number | Longitude |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "temperature": 28.5,
-    "humidity": 75,
-    "conditions": "Partly Cloudy",
-    "windSpeed": 12.3,
-    "visibility": 10000,
-    "timestamp": "2025-11-29T10:30:00Z"
-  }
-}
-```
-
-#### Get Weather Forecast
-
-```http
-GET /api/weather/forecast
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `lat` | number | Latitude |
-| `lng` | number | Longitude |
-| `days` | number | Forecast days (1-7) |
-
----
-
-### 🌫️ Air Quality API
-
-#### Get Air Quality Index
-
-```http
-GET /api/air-quality
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `lat` | number | Latitude |
-| `lng` | number | Longitude |
-| `radius` | number | Search radius in km |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "aqi": 42,
-    "level": "Good",
-    "pollutants": {
-      "pm25": 15.3,
-      "pm10": 28.1,
-      "o3": 45.2,
-      "no2": 22.5,
-      "co": 0.5
-    },
-    "recommendations": ["Safe for outdoor activities"],
-    "timestamp": "2025-11-29T10:30:00Z"
-  }
-}
-```
-
----
-
-### 🚗 Accidents API
-
-#### Get All Accidents
-
-```http
-GET /api/accidents
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `severity` | string | Filter: `minor`, `moderate`, `severe` |
-| `status` | string | Filter: `active`, `cleared`, `pending` |
-| `startDate` | string | ISO date string |
-| `endDate` | string | ISO date string |
-| `bounds` | string | Geographic bounds |
-| `page` | number | Page number |
-| `limit` | number | Items per page |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "id": "acc-001",
-      "type": "collision",
-      "severity": "moderate",
-      "location": {
-        "type": "Point",
-        "coordinates": [105.8342, 21.0278]
-      },
-      "description": "Two-vehicle collision",
-      "timestamp": "2025-11-29T08:15:00Z",
-      "status": "cleared",
-      "vehiclesInvolved": 2,
-      "injuries": 0,
-      "affectedLanes": ["Lane 1", "Lane 2"]
-    }
-  ],
-  "total": 15,
-  "page": 1,
-  "pages": 2
-}
-```
-
-#### Get Accident by ID
-
-```http
-GET /api/accidents/:id
-```
-
-#### Create Accident Report
-
-```http
-POST /api/accidents
-```
-
-**Request Body:**
-```json
-{
-  "type": "collision",
-  "severity": "minor",
-  "location": {
-    "coordinates": [105.8342, 21.0278]
-  },
-  "description": "Minor fender bender",
-  "vehiclesInvolved": 2
-}
-```
-
----
-
-### 📊 Patterns API
-
-#### Get Traffic Patterns
-
-```http
-GET /api/patterns
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `type` | string | Pattern type: `congestion`, `flow`, `anomaly` |
-| `timeRange` | string | Time range: `1h`, `6h`, `24h`, `7d` |
-| `area` | string | Geographic area ID |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "patterns": [
-      {
-        "id": "pattern-001",
-        "type": "congestion",
-        "severity": 0.75,
-        "location": {...},
-        "startTime": "2025-11-29T07:00:00Z",
-        "endTime": "2025-11-29T09:00:00Z",
-        "description": "Morning rush hour congestion"
-      }
-    ],
-    "summary": {
-      "totalPatterns": 15,
-      "avgSeverity": 0.45,
-      "hotspots": 3
-    }
-  }
-}
-```
-
-#### Analyze Patterns
-
-```http
-POST /api/patterns/analyze
-```
-
-**Request Body:**
-```json
-{
-  "area": "downtown",
-  "timeRange": "24h",
-  "analysisType": "deep"
-}
-```
-
----
-
-### 📈 Analytics API
-
-#### Get Dashboard Data
-
-```http
-GET /api/analytics/dashboard
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "overview": {
-      "activeIncidents": 5,
-      "trafficFlow": 0.72,
-      "avgSpeed": 35.5,
-      "congestionLevel": 0.28
-    },
-    "trends": {
-      "hourly": [...],
-      "daily": [...]
-    },
-    "alerts": [...]
-  }
-}
-```
-
-#### Get Heatmap Data
-
-```http
-GET /api/analytics/heatmap
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `type` | string | Type: `traffic`, `accidents`, `congestion` |
-| `resolution` | string | Resolution: `low`, `medium`, `high` |
-
----
-
-### 📜 Historical API
-
-#### Get Historical Data
-
-```http
-GET /api/historical
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `startDate` | string | Start date (ISO format) |
-| `endDate` | string | End date (ISO format) |
-| `metrics` | string | Comma-separated metrics |
-| `aggregation` | string | Aggregation: `hourly`, `daily`, `weekly` |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "timeRange": {
-      "start": "2025-11-20T00:00:00Z",
-      "end": "2025-11-29T23:59:59Z"
-    },
-    "metrics": {
-      "avgSpeed": [...],
-      "vehicleCount": [...],
-      "congestionIndex": [...]
-    }
-  }
-}
-```
-
----
-
-### 🔄 Correlations API
-
-#### Get Correlations
-
-```http
-GET /api/correlations
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `variables` | string | Variables to correlate |
-| `timeRange` | string | Time range for analysis |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "correlations": [
-      {
-        "variable1": "traffic_volume",
-        "variable2": "air_quality",
-        "coefficient": -0.72,
-        "significance": 0.001
-      }
-    ]
-  }
-}
-```
-
----
-
-### 🗺️ Routing API
-
-#### Get Optimal Route
-
-```http
-GET /api/routing/route
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `origin` | string | Origin coordinates (lat,lng) |
-| `destination` | string | Destination coordinates |
-| `mode` | string | Mode: `fastest`, `shortest`, `eco` |
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "route": {
-      "distance": 12.5,
-      "duration": 25,
-      "polyline": "...",
-      "steps": [...]
-    },
-    "alternatives": [...]
-  }
-}
-```
-
----
-
-### 📍 Geocoding API
-
-#### Forward Geocoding
-
-```http
-GET /api/geocoding/search
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `q` | string | Search query |
-| `limit` | number | Max results |
-
-#### Reverse Geocoding
-
-```http
-GET /api/geocoding/reverse
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `lat` | number | Latitude |
-| `lng` | number | Longitude |
-
----
-
-### 🤖 Agents API
-
-#### List Agents
-
-```http
-GET /api/agents
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "id": "traffic-maestro",
-      "name": "TrafficMaestroAgent",
-      "status": "active",
-      "lastAction": "2025-11-29T10:30:00Z",
-      "metrics": {
-        "tasksCompleted": 150,
-        "avgResponseTime": 250
-      }
-    }
-  ]
-}
-```
-
-#### Invoke Agent
-
-```http
-POST /api/agents/:id/invoke
-```
-
-**Request Body:**
-```json
-{
-  "task": "analyze",
-  "params": {
-    "area": "downtown",
-    "timeRange": "1h"
-  }
-}
-```
-
----
-
-## 🌍 NGSI-LD API (Stellio)
-
-### Base URL
-
-```
-http://localhost:8080/ngsi-ld/v1
-```
-
-### Entities
-
-#### Get Entities
-
-```http
-GET /ngsi-ld/v1/entities
-```
-
-**Headers:**
-```
-Accept: application/ld+json
-Link: <context-url>; rel="http://www.w3.org/ns/json-ld#context"
-```
-
-**Query Parameters:**
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `type` | string | Entity type |
-| `q` | string | Query filter |
-| `geoQ` | string | Geo-spatial query |
-| `attrs` | string | Attributes to return |
-
-#### Create Entity
-
-```http
-POST /ngsi-ld/v1/entities
-Content-Type: application/ld+json
-```
-
-**Request Body:**
-```json
-{
-  "@context": "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld",
-  "id": "urn:ngsi-ld:TrafficFlowObserved:001",
-  "type": "TrafficFlowObserved",
-  "dateObserved": {
-    "type": "Property",
-    "value": "2025-11-29T10:30:00Z"
-  },
-  "intensity": {
-    "type": "Property",
-    "value": 150
-  }
-}
-```
-
-### Subscriptions
-
-#### Create Subscription
-
-```http
-POST /ngsi-ld/v1/subscriptions
-```
-
-**Request Body:**
-```json
-{
-  "type": "Subscription",
-  "entities": [
-    {"type": "TrafficFlowObserved"}
-  ],
-  "watchedAttributes": ["intensity"],
-  "notification": {
-    "endpoint": {
-      "uri": "http://callback-url/notify"
-    }
-  }
-}
-```
-
----
-
-## 📊 SPARQL API (Fuseki)
-
-### Base URL
-
-```
-http://localhost:3030/traffic
-```
-
-### Query Endpoint
-
-```http
-POST /traffic/query
-Content-Type: application/sparql-query
-Accept: application/sparql-results+json
-```
-
-**Example Query:**
-```sparql
-PREFIX sosa: <http://www.w3.org/ns/sosa/>
-PREFIX schema: <https://schema.org/>
-
-SELECT ?sensor ?value ?time
-WHERE {
-  ?obs a sosa:Observation ;
-       sosa:madeBySensor ?sensor ;
-       sosa:hasSimpleResult ?value ;
-       sosa:resultTime ?time .
-}
-ORDER BY DESC(?time)
-LIMIT 100
-```
-
-### Update Endpoint
-
-```http
-POST /traffic/update
-Content-Type: application/sparql-update
-```
-
----
-
-## 🔵 Neo4j HTTP API
-
-### Base URL
-
-```
-http://localhost:7474/db/neo4j/tx/commit
-```
-
-### Execute Cypher Query
-
-```http
-POST /db/neo4j/tx/commit
-Content-Type: application/json
-Authorization: Basic base64(neo4j:password)
-```
-
-**Request Body:**
-```json
-{
-  "statements": [
-    {
-      "statement": "MATCH (n:TrafficNode)-[r:CONNECTED_TO]->(m) RETURN n, r, m LIMIT 100"
-    }
-  ]
-}
-```
-
----
-
-## 🔐 Authentication
-
-### API Key Authentication
-
-Include API key in header:
-```http
-Authorization: Bearer <api-key>
-```
-
-### Environment Configuration
+### Installation
 
 ```bash
-API_KEY=your-api-key
-JWT_SECRET=your-jwt-secret
+cd apps/traffic-web-app/backend
+npm install
+```
+
+### Environment Setup
+
+```bash
+cp .env.example .env
+```
+
+```env
+# .env
+NODE_ENV=development
+PORT=5000
+
+# Database
+DATABASE_URL=postgresql://user:password@localhost:5432/traffic
+
+# Redis
+REDIS_URL=redis://localhost:6379
+
+# External APIs
+CAMERA_API_URL=http://localhost:8081/api
+WEATHER_API_KEY=your-api-key
+
+# JWT
+JWT_SECRET=your-secret-key
+JWT_EXPIRES_IN=24h
+```
+
+### Development
+
+```bash
+# Start dev server (watch mode)
+npm run dev
+
+# Server runs on http://localhost:5000
+```
+
+### Build & Production
+
+```bash
+npm run build
+npm start
 ```
 
 ---
 
-## 📝 Error Handling
+## 📡 API Routes
 
-### Error Response Format
+### Route Structure
 
-```json
-{
-  "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Invalid parameters provided",
-    "details": [
-      {
-        "field": "lat",
-        "message": "Latitude must be between -90 and 90"
+```typescript
+// src/routes/index.ts
+import { Router } from 'express';
+import cameraRoutes from './cameras';
+import weatherRoutes from './weather';
+import trafficRoutes from './traffic';
+
+const router = Router();
+
+router.use('/cameras', cameraRoutes);
+router.use('/weather', weatherRoutes);
+router.use('/traffic', trafficRoutes);
+
+export default router;
+```
+
+### Camera Routes
+
+```typescript
+// src/routes/cameras.ts
+import { Router } from 'express';
+import { CameraController } from '../controllers/cameraController';
+import { authenticate } from '../middleware/auth';
+import { validate } from '../middleware/validator';
+import { cameraSchema } from '../validators/camera';
+
+const router = Router();
+const controller = new CameraController();
+
+router.get('/', controller.getAll);
+router.get('/:id', controller.getById);
+router.post('/', authenticate, validate(cameraSchema), controller.create);
+router.put('/:id', authenticate, validate(cameraSchema), controller.update);
+router.delete('/:id', authenticate, controller.delete);
+
+export default router;
+```
+
+---
+
+## 🎯 Controllers
+
+### Controller Pattern
+
+```typescript
+// src/controllers/cameraController.ts
+import { Request, Response, NextFunction } from 'express';
+import { CameraService } from '../services/cameraService';
+
+export class CameraController {
+  private service = new CameraService();
+
+  getAll = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { page = 1, limit = 20, status } = req.query;
+      
+      const cameras = await this.service.findAll({
+        page: Number(page),
+        limit: Number(limit),
+        status: status as string,
+      });
+
+      res.json({
+        success: true,
+        data: cameras.data,
+        pagination: {
+          page: cameras.page,
+          limit: cameras.limit,
+          total: cameras.total,
+          pages: cameras.pages,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getById = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const camera = await this.service.findById(req.params.id);
+      
+      if (!camera) {
+        return res.status(404).json({
+          success: false,
+          error: 'Camera not found',
+        });
       }
-    ]
+
+      res.json({ success: true, data: camera });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  create = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const camera = await this.service.create(req.body);
+      res.status(201).json({ success: true, data: camera });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+```
+
+---
+
+## 💼 Services
+
+### Service Pattern
+
+```typescript
+// src/services/cameraService.ts
+import { PrismaClient } from '@prisma/client';
+import { RedisClient } from '../utils/redis';
+import { ExternalCameraAPI } from '../utils/externalApi';
+
+const prisma = new PrismaClient();
+
+export class CameraService {
+  private redis = new RedisClient();
+  private externalApi = new ExternalCameraAPI();
+
+  async findAll(options: FindAllOptions) {
+    const { page, limit, status } = options;
+    const skip = (page - 1) * limit;
+
+    // Check cache first
+    const cacheKey = `cameras:${page}:${limit}:${status}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    // Query database
+    const [data, total] = await Promise.all([
+      prisma.camera.findMany({
+        where: status ? { status } : undefined,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.camera.count({
+        where: status ? { status } : undefined,
+      }),
+    ]);
+
+    const result = {
+      data,
+      page,
+      limit,
+      total,
+      pages: Math.ceil(total / limit),
+    };
+
+    // Cache for 5 minutes
+    await this.redis.setex(cacheKey, 300, JSON.stringify(result));
+
+    return result;
+  }
+
+  async findById(id: string) {
+    return prisma.camera.findUnique({
+      where: { id },
+      include: { location: true },
+    });
+  }
+
+  async create(data: CreateCameraDTO) {
+    const camera = await prisma.camera.create({ data });
+    await this.invalidateCache();
+    return camera;
+  }
+
+  private async invalidateCache() {
+    const keys = await this.redis.keys('cameras:*');
+    if (keys.length) await this.redis.del(...keys);
   }
 }
 ```
 
-### HTTP Status Codes
+---
 
-| Code | Description |
-|------|-------------|
-| 200 | Success |
-| 201 | Created |
-| 400 | Bad Request |
-| 401 | Unauthorized |
-| 403 | Forbidden |
-| 404 | Not Found |
-| 422 | Validation Error |
-| 429 | Rate Limited |
-| 500 | Internal Server Error |
+## 🔒 Middleware
+
+### Authentication
+
+```typescript
+// src/middleware/auth.ts
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+
+export const authenticate = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const token = req.headers.authorization?.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: 'No token provided',
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!);
+    req.user = decoded;
+    next();
+  } catch {
+    res.status(401).json({
+      success: false,
+      error: 'Invalid token',
+    });
+  }
+};
+```
+
+### Error Handler
+
+```typescript
+// src/middleware/errorHandler.ts
+import { Request, Response, NextFunction } from 'express';
+import { logger } from '../utils/logger';
+
+export class AppError extends Error {
+  constructor(
+    public message: string,
+    public statusCode: number = 500,
+    public isOperational = true
+  ) {
+    super(message);
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
+
+export const errorHandler = (
+  err: Error | AppError,
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  logger.error('Error:', {
+    message: err.message,
+    stack: err.stack,
+    path: req.path,
+    method: req.method,
+  });
+
+  if (err instanceof AppError) {
+    return res.status(err.statusCode).json({
+      success: false,
+      error: err.message,
+    });
+  }
+
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error',
+  });
+};
+```
+
+### Rate Limiter
+
+```typescript
+// src/middleware/rateLimiter.ts
+import rateLimit from 'express-rate-limit';
+import RedisStore from 'rate-limit-redis';
+import { redis } from '../utils/redis';
+
+export const apiLimiter = rateLimit({
+  store: new RedisStore({
+    sendCommand: (...args) => redis.call(...args),
+  }),
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // 100 requests per window
+  message: {
+    success: false,
+    error: 'Too many requests, please try again later',
+  },
+});
+```
+
+### Validation
+
+```typescript
+// src/middleware/validator.ts
+import { Request, Response, NextFunction } from 'express';
+import { ZodSchema } from 'zod';
+
+export const validate = (schema: ZodSchema) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.body);
+    
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        errors: result.error.errors,
+      });
+    }
+    
+    req.body = result.data;
+    next();
+  };
+};
+
+// src/validators/camera.ts
+import { z } from 'zod';
+
+export const cameraSchema = z.object({
+  name: z.string().min(1).max(100),
+  location: z.object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+  }),
+  status: z.enum(['active', 'inactive', 'maintenance']),
+  type: z.string(),
+});
+```
 
 ---
 
-## 🚦 Rate Limiting
+## 🔌 WebSocket
 
-| Endpoint | Limit |
-|----------|-------|
-| General API | 1000 requests/hour |
-| Analytics | 100 requests/minute |
-| Agent Invoke | 10 requests/minute |
+### Socket.IO Setup
+
+```typescript
+// src/socket/index.ts
+import { Server as HttpServer } from 'http';
+import { Server, Socket } from 'socket.io';
+import { logger } from '../utils/logger';
+
+export const initializeSocket = (server: HttpServer) => {
+  const io = new Server(server, {
+    cors: {
+      origin: process.env.FRONTEND_URL || 'http://localhost:3001',
+      methods: ['GET', 'POST'],
+    },
+  });
+
+  io.on('connection', (socket: Socket) => {
+    logger.info(`Client connected: ${socket.id}`);
+
+    // Join room based on subscription
+    socket.on('subscribe', (room: string) => {
+      socket.join(room);
+      logger.info(`${socket.id} joined room: ${room}`);
+    });
+
+    socket.on('unsubscribe', (room: string) => {
+      socket.leave(room);
+    });
+
+    socket.on('disconnect', () => {
+      logger.info(`Client disconnected: ${socket.id}`);
+    });
+  });
+
+  return io;
+};
+
+// Emit events from services
+export const emitTrafficUpdate = (io: Server, data: TrafficData) => {
+  io.to('traffic').emit('traffic:update', data);
+};
+
+export const emitAlert = (io: Server, alert: Alert) => {
+  io.emit('alert:new', alert);
+};
+```
+
+---
+
+## 📊 Database (Prisma)
+
+### Schema
+
+```prisma
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Camera {
+  id        String   @id @default(uuid())
+  name      String
+  lat       Float
+  lng       Float
+  status    CameraStatus @default(ACTIVE)
+  type      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  readings  TrafficReading[]
+}
+
+enum CameraStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+model TrafficReading {
+  id        String   @id @default(uuid())
+  cameraId  String
+  camera    Camera   @relation(fields: [cameraId], references: [id])
+  vehicles  Int
+  timestamp DateTime @default(now())
+  metadata  Json?
+}
+```
+
+### Migrations
+
+```bash
+# Create migration
+npx prisma migrate dev --name init
+
+# Apply migrations
+npx prisma migrate deploy
+
+# Generate client
+npx prisma generate
+```
+
+---
+
+## 🗄️ Caching (Redis)
+
+```typescript
+// src/utils/redis.ts
+import Redis from 'ioredis';
+
+export const redis = new Redis(process.env.REDIS_URL);
+
+export class RedisClient {
+  async get(key: string) {
+    return redis.get(key);
+  }
+
+  async set(key: string, value: string) {
+    return redis.set(key, value);
+  }
+
+  async setex(key: string, seconds: number, value: string) {
+    return redis.setex(key, seconds, value);
+  }
+
+  async del(...keys: string[]) {
+    return redis.del(...keys);
+  }
+
+  async keys(pattern: string) {
+    return redis.keys(pattern);
+  }
+}
+```
+
+---
+
+## 📝 Logging
+
+```typescript
+// src/utils/logger.ts
+import winston from 'winston';
+
+export const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.json()
+  ),
+  defaultMeta: { service: 'traffic-backend' },
+  transports: [
+    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+    new winston.transports.File({ filename: 'logs/combined.log' }),
+  ],
+});
+
+if (process.env.NODE_ENV !== 'production') {
+  logger.add(new winston.transports.Console({
+    format: winston.format.simple(),
+  }));
+}
+```
+
+---
+
+## 🧪 Testing
+
+### Test Setup
+
+```typescript
+// tests/setup.ts
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+beforeAll(async () => {
+  await prisma.$connect();
+});
+
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+beforeEach(async () => {
+  // Clean database
+  await prisma.trafficReading.deleteMany();
+  await prisma.camera.deleteMany();
+});
+```
+
+### Controller Tests
+
+```typescript
+// tests/controllers/camera.test.ts
+import request from 'supertest';
+import app from '../../src/app';
+
+describe('Camera Controller', () => {
+  it('GET /api/cameras returns cameras', async () => {
+    const response = await request(app)
+      .get('/api/cameras')
+      .expect(200);
+
+    expect(response.body.success).toBe(true);
+    expect(Array.isArray(response.body.data)).toBe(true);
+  });
+
+  it('POST /api/cameras creates camera', async () => {
+    const camera = {
+      name: 'Test Camera',
+      lat: 10.8231,
+      lng: 106.6297,
+      status: 'active',
+      type: 'traffic',
+    };
+
+    const response = await request(app)
+      .post('/api/cameras')
+      .set('Authorization', `Bearer ${testToken}`)
+      .send(camera)
+      .expect(201);
+
+    expect(response.body.data.name).toBe(camera.name);
+  });
+});
+```
+
+### Running Tests
+
+```bash
+npm test           # Run all tests
+npm run test:watch # Watch mode
+npm run test:cov   # Coverage report
+```
+
+---
+
+## 🐳 Docker
+
+```dockerfile
+# Dockerfile
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:20-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./
+EXPOSE 5000
+CMD ["node", "dist/app.js"]
+```
 
 ---
 
 ## 🔗 Related Pages
 
-- [[Installation]] - Setup instructions
-- [[Configuration]] - Configuration reference
-- [[Multi-Agent-System]] - Agent documentation
+- [[Frontend-Guide]] - Frontend documentation
+- [[API-Reference]] - API endpoints
+- [[Docker-Services]] - Docker setup
